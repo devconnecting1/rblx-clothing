@@ -1,0 +1,22 @@
+{
+  "name": "roblox-dev-mcp",
+  "version": "1.0.0",
+  "description": "MCP server for developing the Atelier catalog: official Roblox API lookup (from Roblox/creator-docs), deprecated-API scan, Luau tests, Rojo build and publish checklist.",
+  "type": "module",
+  "bin": {
+    "roblox-dev-mcp": "./src/server.js"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "fetch-docs": "node scripts/fetch-docs.js",
+    "selftest": "node scripts/selftest.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "yaml": "^2.9.1",
+    "zod": "^3.25.0"
+  }
+}

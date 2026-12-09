@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "roblox-dev": {
+      "command": "node",
+      "args": ["tools/roblox-dev-mcp/src/server.js"],
+      "env": {
+        "PROJECT_ROOT": "."
+      }
+    }
+  }
+}

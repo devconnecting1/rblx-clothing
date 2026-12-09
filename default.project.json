@@ -1,0 +1,23 @@
+{
+  "name": "AtelierCatalog",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "CatalogServer": {
+        "$path": "src/server"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "CatalogClient": {
+          "$path": "src/client"
+        }
+      }
+    }
+  }
+}

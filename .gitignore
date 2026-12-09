@@ -1,0 +1,15 @@
+# Skipper — machine-local artifacts (hook scratch + derived index), never commit
+.claude/.skipper-*
+.skipper/*
+!.skipper/receipts/
+
+# Build output (regenerate with `rojo build`)
+build/
+
+# MCP server dependencies and downloaded docs cache
+tools/roblox-dev-mcp/node_modules/
+tools/roblox-dev-mcp/.cache/
+
+# Roblox Studio lock/backup files
+*.rbxl.lock
+*.rbxlx.lock
