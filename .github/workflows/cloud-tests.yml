@@ -47,9 +47,9 @@ jobs:
     # Fork PRs have no access to secrets.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
 
@@ -64,7 +64,7 @@ jobs:
           mkdir -p build
           rojo build place.project.json -o "$PLACE_FILE"
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: place
           path: ${{ env.PLACE_FILE }}
