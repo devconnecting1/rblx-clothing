@@ -29,11 +29,11 @@ function Create.new(className: string, props: { [any]: any }?, children: { any }
 	return inst
 end
 
-function Create.corner(radius: UDim?): UICorner
+function Create.corner(radius: UDim?): Instance
 	return Create.new("UICorner", { CornerRadius = radius or Theme.Radius })
 end
 
-function Create.stroke(color: Color3?, thickness: number?, transparency: number?): UIStroke
+function Create.stroke(color: Color3?, thickness: number?, transparency: number?): Instance
 	return Create.new("UIStroke", {
 		Color = color or Theme.Colors.Stroke,
 		Thickness = thickness or 1,
@@ -42,7 +42,7 @@ function Create.stroke(color: Color3?, thickness: number?, transparency: number?
 	})
 end
 
-function Create.padding(all: number, horizontal: number?): UIPadding
+function Create.padding(all: number, horizontal: number?): Instance
 	local h = horizontal or all
 	return Create.new("UIPadding", {
 		PaddingTop = UDim.new(0, all),
@@ -52,7 +52,7 @@ function Create.padding(all: number, horizontal: number?): UIPadding
 	})
 end
 
-function Create.list(direction: Enum.FillDirection, gap: number, align: Enum.VerticalAlignment?): UIListLayout
+function Create.list(direction: Enum.FillDirection, gap: number, align: Enum.VerticalAlignment?): Instance
 	return Create.new("UIListLayout", {
 		FillDirection = direction,
 		Padding = UDim.new(0, gap),
