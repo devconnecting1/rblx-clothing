@@ -23,3 +23,5 @@ globalTypes.d.luau
 .claude/
 
 roblox.yml
+tools/ui-preview/out
+tools/ui-preview/.gen

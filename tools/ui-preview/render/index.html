@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>UI preview renderer</title>
+    <style>
+      /* Builder Sans (Roblox) is approximated with Inter, bundled from npm so CI
+         and local runs measure text identically. */
+      @font-face {
+        font-family: "PreviewSans";
+        font-weight: 400;
+        src: url(../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2)
+          format("woff2");
+      }
+      @font-face {
+        font-family: "PreviewSans";
+        font-weight: 500;
+        src: url(../node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2)
+          format("woff2");
+      }
+      @font-face {
+        font-family: "PreviewSans";
+        font-weight: 700;
+        src: url(../node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2)
+          format("woff2");
+      }
+      @font-face {
+        font-family: "PreviewSans";
+        font-weight: 800;
+        src: url(../node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2)
+          format("woff2");
+      }
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+      }
+      #stage {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      .g {
+        position: absolute;
+        box-sizing: border-box;
+      }
+      .t {
+        position: absolute;
+        white-space: pre;
+        pointer-events: none;
+      }
+      .robux {
+        display: inline-block;
+        vertical-align: -0.12em;
+        width: 0.9em;
+        height: 0.9em;
+      }
+      .note {
+        position: absolute;
+        z-index: 100000;
+        font:
+          600 10px/1.3 ui-monospace,
+          monospace;
+        color: #fde68a;
+        background: rgba(0, 0, 0, 0.55);
+        border: 1px dashed rgba(253, 230, 138, 0.7);
+        border-radius: 4px;
+        padding: 1px 4px;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+    </style>
+    <script type="importmap">
+      { "imports": { "three": "../node_modules/three/build/three.module.js" } }
+    </script>
+    <script type="module" src="./render.js"></script>
+  </head>
+  <body>
+    <div id="stage"></div>
+  </body>
+</html>
