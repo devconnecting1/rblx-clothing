@@ -105,9 +105,9 @@ jobs:
           path: build
       - name: Upload to Roblox
         env:
-          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
-          ROBLOX_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID }}
-          ROBLOX_PLACE_ID: ${{ vars.ROBLOX_PLACE_ID }}
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY || secrets.ROBLOX_CLOUD_API }}
+          ROBLOX_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || secrets.ROBLOX_UNIVERSE_ID }}
+          ROBLOX_PLACE_ID: ${{ vars.ROBLOX_PLACE_ID || secrets.ROBLOX_PLACE_ID || secrets.ROBLOX_LOCAL_ID }}
           VERSION_TYPE: Saved
           RUN_TESTS: ${{ inputs.run_cloud_tests }}
           PUBLISH_API: ${{ inputs.publish_api }}
@@ -134,9 +134,9 @@ jobs:
           path: build
       - name: Test on Roblox, then publish
         env:
-          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
-          ROBLOX_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID }}
-          ROBLOX_PLACE_ID: ${{ vars.ROBLOX_PLACE_ID }}
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY || secrets.ROBLOX_CLOUD_API }}
+          ROBLOX_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || secrets.ROBLOX_UNIVERSE_ID }}
+          ROBLOX_PLACE_ID: ${{ vars.ROBLOX_PLACE_ID || secrets.ROBLOX_PLACE_ID || secrets.ROBLOX_LOCAL_ID }}
           VERSION_TYPE: Published
           # Tag pushes have no inputs: always test them.
           RUN_TESTS: ${{ github.event_name == 'push' || inputs.run_cloud_tests }}

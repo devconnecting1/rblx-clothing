@@ -127,6 +127,8 @@ uma versão apertada, ative **Versão para computador**.
    - `ROBLOX_UNIVERSE_ID` = o Universe ID da seção 1;
    - `ROBLOX_PLACE_ID` = o Place ID da seção 1.
 
+> **Nomes alternativos aceitos:** os workflows também aceitam o secret `ROBLOX_CLOUD_API` (chave) e os IDs como *secrets* `ROBLOX_UNIVERSE_ID` e `ROBLOX_LOCAL_ID` (Place ID — "ID do local" na interface em português).
+
 Se algum desses três não estiver configurado, os workflows **não falham**:
 constroem o lugar, mostram um aviso ("Roblox step skipped / Not configured
 yet") e **não enviam nada**.

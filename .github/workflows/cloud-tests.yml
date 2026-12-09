@@ -9,6 +9,21 @@ name: Cloud tests
 
 on:
   workflow_dispatch:
+  # Also on PRs from this repo (secrets are not passed to forks) and pushes to main when game code changes.
+  pull_request:
+    paths:
+      [
+        "src/**",
+        "tests/**",
+        "tools/opencloud/**",
+        "place.project.json",
+        "default.project.json",
+        ".github/workflows/cloud-tests.yml",
+      ]
+  push:
+    branches: [main]
+    paths:
+      ["src/**", "tests/**", "tools/opencloud/**", "place.project.json", "default.project.json"]
   schedule:
     # Mondays 05:17 UTC (02:17 in Brasilia).
     - cron: "17 5 * * 1"
@@ -29,6 +44,8 @@ jobs:
     name: Save + run Luau tests on Roblox
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Fork PRs have no access to secrets.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - uses: actions/checkout@v4
 
@@ -56,9 +73,9 @@ jobs:
 
       - name: Upload as Saved and run the cloud tests
         env:
-          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
-          ROBLOX_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID }}
-          ROBLOX_PLACE_ID: ${{ vars.ROBLOX_PLACE_ID }}
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY || secrets.ROBLOX_CLOUD_API }}
+          ROBLOX_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || secrets.ROBLOX_UNIVERSE_ID }}
+          ROBLOX_PLACE_ID: ${{ vars.ROBLOX_PLACE_ID || secrets.ROBLOX_PLACE_ID || secrets.ROBLOX_LOCAL_ID }}
           VERSION_TYPE: Saved
           RUN_TESTS: "true"
         run: bash tools/opencloud/ci-run.sh
