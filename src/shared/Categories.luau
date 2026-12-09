@@ -52,7 +52,13 @@ Categories.LIST = {
 			"WaistAccessory",
 		},
 	},
-	{ key = "AnimationPacks", label = "Animation Packs", icon = "🏃", kind = "search", bundleTypes = { "Animations" } },
+	{
+		key = "AnimationPacks",
+		label = "Animation Packs",
+		icon = "🏃",
+		kind = "search",
+		bundleTypes = { "Animations" },
+	},
 	{
 		key = "BodyParts",
 		label = "Body Parts",
@@ -100,16 +106,18 @@ end
 for _, a in { "Head", "Torso", "LeftArm", "RightArm", "LeftLeg", "RightLeg" } do
 	ASSET_TO_CATEGORY[a] = "BodyParts"
 end
-for _, a in {
-	"ClimbAnimation",
-	"FallAnimation",
-	"IdleAnimation",
-	"JumpAnimation",
-	"RunAnimation",
-	"SwimAnimation",
-	"WalkAnimation",
-	"MoodAnimation",
-} do
+for _, a in
+	{
+		"ClimbAnimation",
+		"FallAnimation",
+		"IdleAnimation",
+		"JumpAnimation",
+		"RunAnimation",
+		"SwimAnimation",
+		"WalkAnimation",
+		"MoodAnimation",
+	}
+do
 	ASSET_TO_CATEGORY[a] = "AnimationPacks"
 end
 

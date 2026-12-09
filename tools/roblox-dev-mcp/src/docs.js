@@ -27,7 +27,7 @@ export class ApiIndex {
   requireAvailable() {
     if (!this.available()) {
       throw new Error(
-        `Roblox API docs not found at ${this.engineDir}. Run: npm --prefix tools/roblox-dev-mcp run fetch-docs`
+        `Roblox API docs not found at ${this.engineDir}. Run: npm --prefix tools/roblox-dev-mcp run fetch-docs`,
       );
     }
   }
@@ -39,7 +39,9 @@ export class ApiIndex {
       for (const kind of KINDS) {
         const dir = join(this.engineDir, kind);
         this.names[kind] = existsSync(dir)
-          ? readdirSync(dir).filter((f) => f.endsWith(".yaml")).map((f) => f.slice(0, -5))
+          ? readdirSync(dir)
+              .filter((f) => f.endsWith(".yaml"))
+              .map((f) => f.slice(0, -5))
           : [];
       }
     }
@@ -123,7 +125,11 @@ export class ApiIndex {
     if (!doc) return null;
     const item = (doc.items || []).find((i) => i.name === itemName);
     if (!item) return { exists: false };
-    return { exists: true, deprecated: (item.tags || []).includes("Deprecated"), message: item.deprecation_message || "" };
+    return {
+      exists: true,
+      deprecated: (item.tags || []).includes("Deprecated"),
+      message: item.deprecation_message || "",
+    };
   }
 
   search(query, limit = 25) {
@@ -141,7 +147,11 @@ export class ApiIndex {
         for (const section of ["properties", "methods", "events"]) {
           for (const m of doc?.[section] || []) {
             if (m.name.toLowerCase().includes(q)) {
-              out.push({ kind: section, name: m.name, deprecated: (m.tags || []).includes("Deprecated") });
+              out.push({
+                kind: section,
+                name: m.name,
+                deprecated: (m.tags || []).includes("Deprecated"),
+              });
               if (out.length >= limit * 3) break;
             }
           }
@@ -168,7 +178,10 @@ function formatMember(section, owner, m) {
     signature:
       section === "methods" || section === "callbacks"
         ? `${m.name}(${(m.parameters || [])
-            .map((p) => `${p.name}: ${typeName(p.type)}${p.default !== undefined && p.default !== null ? ` = ${p.default}` : ""}`)
+            .map(
+              (p) =>
+                `${p.name}: ${typeName(p.type)}${p.default !== undefined && p.default !== null ? ` = ${p.default}` : ""}`,
+            )
             .join(", ")}) -> ${(m.returns || []).map((r) => typeName(r.type)).join(", ") || "()"}`
         : section === "events"
           ? `${m.name}(${(m.parameters || []).map((p) => `${p.name}: ${typeName(p.type)}`).join(", ")})`

@@ -1,0 +1,21 @@
+version: 2
+updates:
+  # Keep pinned GitHub Actions up to date
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Root lint/format tooling plus every Node tool under tools/
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /tools/*
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]

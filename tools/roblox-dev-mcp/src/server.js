@@ -22,19 +22,32 @@ import { ApiIndex, docsRoot } from "./docs.js";
 import { scanDeprecated } from "./scan.js";
 
 const run = promisify(execFile);
-const PROJECT_ROOT = resolve(process.env.PROJECT_ROOT || join(dirname(fileURLToPath(import.meta.url)), "..", "..", ".."));
+const PROJECT_ROOT = resolve(
+  process.env.PROJECT_ROOT || join(dirname(fileURLToPath(import.meta.url)), "..", "..", ".."),
+);
 const api = new ApiIndex(docsRoot(PROJECT_ROOT));
 
 const text = (value) => ({
-  content: [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value, null, 2) }],
+  content: [
+    { type: "text", text: typeof value === "string" ? value : JSON.stringify(value, null, 2) },
+  ],
 });
 
 async function exec(bin, args, timeoutMs = 120000) {
   try {
-    const { stdout, stderr } = await run(bin, args, { cwd: PROJECT_ROOT, timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024 });
+    const { stdout, stderr } = await run(bin, args, {
+      cwd: PROJECT_ROOT,
+      timeout: timeoutMs,
+      maxBuffer: 8 * 1024 * 1024,
+    });
     return { ok: true, output: `${stdout}${stderr}`.trim() };
   } catch (err) {
-    return { ok: false, output: `${err.stdout || ""}${err.stderr || ""}${err.code === "ENOENT" ? `\n${bin} not found (set the env var or add it to PATH)` : ""}`.trim() || String(err) };
+    return {
+      ok: false,
+      output:
+        `${err.stdout || ""}${err.stderr || ""}${err.code === "ENOENT" ? `\n${bin} not found (set the env var or add it to PATH)` : ""}`.trim() ||
+        String(err),
+    };
   }
 }
 
@@ -44,7 +57,11 @@ server.tool(
   "roblox_api_lookup",
   "Look up a Roblox engine class, datatype, enum or a specific member in the official API reference (Roblox/creator-docs). Reports signature, tags (Yields/Deprecated), security and the non-deprecated replacement. Use before writing any engine call.",
   {
-    name: z.string().describe("Class, datatype or enum name, e.g. AvatarEditorService, CatalogSearchParams, CatalogSortType"),
+    name: z
+      .string()
+      .describe(
+        "Class, datatype or enum name, e.g. AvatarEditorService, CatalogSearchParams, CatalogSortType",
+      ),
     member: z.string().optional().describe("Optional member, e.g. SearchCatalogAsync"),
   },
   async ({ name, member }) => {
@@ -60,16 +77,37 @@ server.tool(
         kind === "classes"
           ? api.memberInfo(name, member)
           : (() => {
-              const list = [...(doc.properties || []), ...(doc.methods || []), ...(doc.items || [])];
+              const list = [
+                ...(doc.properties || []),
+                ...(doc.methods || []),
+                ...(doc.items || []),
+              ];
               const m = list.find((x) => x.name.split(/[.:]/).pop() === member);
-              return m ? { name: m.name, tags: m.tags || [], deprecated: (m.tags || []).includes("Deprecated"), summary: (m.summary || "").trim(), type: m.type, value: m.value } : null;
+              return m
+                ? {
+                    name: m.name,
+                    tags: m.tags || [],
+                    deprecated: (m.tags || []).includes("Deprecated"),
+                    summary: (m.summary || "").trim(),
+                    type: m.type,
+                    value: m.value,
+                  }
+                : null;
             })();
-      if (!info) return text({ found: false, message: `${name}.${member} does not exist in the API reference` });
-      const replacement = kind === "classes" && info.deprecated ? api.replacementFor(name, member) : null;
+      if (!info)
+        return text({
+          found: false,
+          message: `${name}.${member} does not exist in the API reference`,
+        });
+      const replacement =
+        kind === "classes" && info.deprecated ? api.replacementFor(name, member) : null;
       return text({ ...info, replacement });
     }
     const summarize = (list) =>
-      (list || []).map((m) => `${m.name}${(m.tags || []).includes("Deprecated") ? "  [DEPRECATED]" : ""}${(m.tags || []).includes("Yields") ? "  [Yields]" : ""}`);
+      (list || []).map(
+        (m) =>
+          `${m.name}${(m.tags || []).includes("Deprecated") ? "  [DEPRECATED]" : ""}${(m.tags || []).includes("Yields") ? "  [Yields]" : ""}`,
+      );
     return text({
       kind,
       name: doc.name,
@@ -78,16 +116,22 @@ server.tool(
       properties: summarize(doc.properties),
       methods: summarize(doc.methods),
       events: summarize(doc.events),
-      items: kind === "enums" ? (doc.items || []).map((i) => `${i.name} = ${i.value}${(i.tags || []).includes("Deprecated") ? "  [DEPRECATED]" : ""}`) : undefined,
+      items:
+        kind === "enums"
+          ? (doc.items || []).map(
+              (i) =>
+                `${i.name} = ${i.value}${(i.tags || []).includes("Deprecated") ? "  [DEPRECATED]" : ""}`,
+            )
+          : undefined,
     });
-  }
+  },
 );
 
 server.tool(
   "roblox_api_search",
   "Search class/enum/datatype and member names in the official Roblox API reference.",
   { query: z.string(), limit: z.number().int().min(1).max(100).optional() },
-  async ({ query, limit }) => text(api.search(query, limit || 25))
+  async ({ query, limit }) => text(api.search(query, limit || 25)),
 );
 
 server.tool(
@@ -100,7 +144,7 @@ server.tool(
     }
     const findings = scanDeprecated(api, PROJECT_ROOT, srcDir || "src");
     return text({ count: findings.length, findings });
-  }
+  },
 );
 
 server.tool(
@@ -110,7 +154,7 @@ server.tool(
   async () => {
     const res = await exec(process.env.LUAU_BIN || "luau", ["tests/run.luau"]);
     return text(res);
-  }
+  },
 );
 
 server.tool(
@@ -123,7 +167,7 @@ server.tool(
     const out = t === "place" ? "build/AtelierCatalog.rbxl" : "build/AtelierCatalog.rbxm";
     const res = await exec(process.env.ROJO_BIN || "rojo", ["build", project, "-o", out]);
     return text({ ...res, artifact: out });
-  }
+  },
 );
 
 server.tool(
@@ -132,21 +176,33 @@ server.tool(
   {},
   async () => {
     const rojo = process.env.ROJO_BIN || "rojo";
-    const sm = await exec(rojo, ["sourcemap", "default.project.json", "-o", "build/sourcemap.json"]);
+    const sm = await exec(rojo, [
+      "sourcemap",
+      "default.project.json",
+      "-o",
+      "build/sourcemap.json",
+    ]);
     if (!sm.ok) return text({ step: "sourcemap", ...sm });
     const defs = process.env.ROBLOX_DEFINITIONS || "tools/roblox-dev-mcp/.cache/globalTypes.d.luau";
     if (!existsSync(join(PROJECT_ROOT, defs)) && !existsSync(defs)) {
-      return text({ ok: false, output: `Roblox type definitions not found at ${defs}. See tools/roblox-dev-mcp/README.md` });
+      return text({
+        ok: false,
+        output: `Roblox type definitions not found at ${defs}. See tools/roblox-dev-mcp/README.md`,
+      });
     }
-    const res = await exec(process.env.LUAU_LSP_BIN || "luau-lsp", [
-      "analyze",
-      `--definitions=${defs}`,
-      "--sourcemap=build/sourcemap.json",
-      "--no-strict-dm-types",
-      "src",
-    ], 300000);
+    const res = await exec(
+      process.env.LUAU_LSP_BIN || "luau-lsp",
+      [
+        "analyze",
+        `--definitions=${defs}`,
+        "--sourcemap=build/sourcemap.json",
+        "--no-strict-dm-types",
+        "src",
+      ],
+      300000,
+    );
     return text(res);
-  }
+  },
 );
 
 server.tool(
@@ -160,15 +216,21 @@ server.tool(
     const creatorName = pick(/Config\.DEFAULT_CREATOR_NAME\s*=\s*"([^"]*)"/);
     const fetchCreator = pick(/Config\.FETCH_CREATOR_NAME\s*=\s*(true|false)/);
     const notes = [];
-    if (fetchCreator === "true") notes.push("FETCH_CREATOR_NAME=true: only the experience owner's items are listed.");
-    else if (creatorName === "") notes.push("DEFAULT_CREATOR_NAME is empty: the whole Marketplace (all creators) is listed. Requires 'Allow Third Party Sales'.");
+    if (fetchCreator === "true")
+      notes.push("FETCH_CREATOR_NAME=true: only the experience owner's items are listed.");
+    else if (creatorName === "")
+      notes.push(
+        "DEFAULT_CREATOR_NAME is empty: the whole Marketplace (all creators) is listed. Requires 'Allow Third Party Sales'.",
+      );
     else notes.push(`Catalog limited to creator "${creatorName}".`);
     const checklistPath = join(PROJECT_ROOT, "docs", "PUBLISH_CHECKLIST.md");
     return text({
       configReview: { DEFAULT_CREATOR_NAME: creatorName, FETCH_CREATOR_NAME: fetchCreator, notes },
-      checklist: existsSync(checklistPath) ? readFileSync(checklistPath, "utf8") : "docs/PUBLISH_CHECKLIST.md not found",
+      checklist: existsSync(checklistPath)
+        ? readFileSync(checklistPath, "utf8")
+        : "docs/PUBLISH_CHECKLIST.md not found",
     });
-  }
+  },
 );
 
 const transport = new StdioServerTransport();

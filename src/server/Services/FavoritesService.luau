@@ -110,7 +110,12 @@ function FavoritesService.init()
 			if f.id == id and f.t == t then
 				table.remove(profile.items, i)
 				FavoritesStore.markDirty(player.UserId)
-				return { ok = true, favorited = false, favorites = table.clone(profile.items), readOnly = profile.readOnly }
+				return {
+					ok = true,
+					favorited = false,
+					favorites = table.clone(profile.items),
+					readOnly = profile.readOnly,
+				}
 			end
 		end
 		if #profile.items >= Config.MAX_FAVORITES then

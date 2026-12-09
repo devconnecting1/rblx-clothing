@@ -24,8 +24,13 @@ if (existsSync(join(target, ".git"))) {
   git(["pull", "--depth", "1", "--ff-only"], target);
 } else {
   git([
-    "clone", "--depth", "1", "--filter=blob:none", "--sparse",
-    "https://github.com/Roblox/creator-docs.git", target,
+    "clone",
+    "--depth",
+    "1",
+    "--filter=blob:none",
+    "--sparse",
+    "https://github.com/Roblox/creator-docs.git",
+    target,
   ]);
   git(["sparse-checkout", "set", ...SPARSE], target);
 }

@@ -137,7 +137,11 @@ function PurchaseService.init()
 			end
 		end
 		if #lineItems == 0 then
-			return { ok = false, reason = "nothing_to_buy", message = "Nenhum item experimentado está disponível para compra" }
+			return {
+				ok = false,
+				reason = "nothing_to_buy",
+				message = "Nenhum item experimentado está disponível para compra",
+			}
 		end
 		pending[player] = { key = "bulk", at = os.clock() }
 		local ok, err = pcall(function()
@@ -163,32 +167,36 @@ function PurchaseService.init()
 		purchaseFinished:FireClient(player, { itemType = "Asset", id = assetId, purchased = isPurchased })
 	end)
 
-	MarketplaceService.PromptBundlePurchaseFinished:Connect(function(who: Instance, bundleId: number, wasPurchased: boolean)
-		local player = who :: Player
-		local p = pending[player]
-		if p and p.key == ItemNormalizer.key("Bundle", bundleId) then
-			pending[player] = nil
+	MarketplaceService.PromptBundlePurchaseFinished:Connect(
+		function(who: Instance, bundleId: number, wasPurchased: boolean)
+			local player = who :: Player
+			local p = pending[player]
+			if p and p.key == ItemNormalizer.key("Bundle", bundleId) then
+				pending[player] = nil
+			end
+			purchaseFinished:FireClient(player, { itemType = "Bundle", id = bundleId, purchased = wasPurchased })
 		end
-		purchaseFinished:FireClient(player, { itemType = "Bundle", id = bundleId, purchased = wasPurchased })
-	end)
+	)
 
-	MarketplaceService.PromptBulkPurchaseFinished:Connect(function(who: Instance, status: Enum.MarketplaceBulkPurchasePromptStatus, _results: any)
-		local player = who :: Player
-		local p = pending[player]
-		if p and p.key == "bulk" then
-			pending[player] = nil
-		end
-		-- "This is not a trusted event": verify ownership of what was tried.
-		local ownedKeys = {}
-		if status == Enum.MarketplaceBulkPurchasePromptStatus.Completed then
-			for _, item in TryOnService.getTried(player) do
-				if owns(player, item) then
-					table.insert(ownedKeys, ItemNormalizer.key(item.itemType, item.id))
+	MarketplaceService.PromptBulkPurchaseFinished:Connect(
+		function(who: Instance, status: Enum.MarketplaceBulkPurchasePromptStatus, _results: any)
+			local player = who :: Player
+			local p = pending[player]
+			if p and p.key == "bulk" then
+				pending[player] = nil
+			end
+			-- "This is not a trusted event": verify ownership of what was tried.
+			local ownedKeys = {}
+			if status == Enum.MarketplaceBulkPurchasePromptStatus.Completed then
+				for _, item in TryOnService.getTried(player) do
+					if owns(player, item) then
+						table.insert(ownedKeys, ItemNormalizer.key(item.itemType, item.id))
+					end
 				end
 			end
+			buyLookFinished:FireClient(player, { status = status.Name, owned = ownedKeys })
 		end
-		buyLookFinished:FireClient(player, { status = status.Name, owned = ownedKeys })
-	end)
+	)
 
 	Players.PlayerRemoving:Connect(function(player)
 		pending[player] = nil

@@ -1,0 +1,269 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+# A newer run on the same ref makes the older one obsolete.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # Tool versions (bump here; Dependabot only covers actions and npm).
+  LUAU_VERSION: "0.749"
+  LUAU_LSP_VERSION: "1.70.1"
+  ROJO_VERSION: "v7.7.1"
+  SELENE_VERSION: "0.33.0"
+  STYLUA_VERSION: "v2.6.0"
+  NODE_VERSION: "20"
+  GH_TOKEN: ${{ github.token }} # used by .github/scripts/install-release.sh
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Pure-Luau unit tests (tests/run.luau) with the standalone Luau CLI.
+  # ---------------------------------------------------------------------------
+  luau-tests:
+    name: Luau unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Luau ${{ env.LUAU_VERSION }}
+        run: .github/scripts/install-release.sh luau-lang/luau "$LUAU_VERSION" luau-ubuntu.zip
+
+      - name: Run tests
+        id: tests
+        run: |
+          set -o pipefail
+          luau tests/run.luau 2>&1 | tee test-output.txt
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Luau unit tests: ${{ steps.tests.outcome }}"
+            echo '```'
+            tail -n 20 test-output.txt 2>/dev/null || echo "(no output)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # Formatting (StyLua) and static analysis (Selene).
+  # ---------------------------------------------------------------------------
+  lint-luau:
+    name: Lint Luau (StyLua + Selene)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: StyLua (format check)
+        id: stylua
+        uses: JohnnyMorganz/stylua-action@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          version: ${{ env.STYLUA_VERSION }}
+          args: --check src tests
+
+      - name: Install Selene ${{ env.SELENE_VERSION }}
+        run: .github/scripts/install-release.sh Kampfkarren/selene "$SELENE_VERSION" "selene-${SELENE_VERSION}-linux.zip"
+
+      - name: Generate Roblox standard library for Selene
+        # selene.toml uses std = "roblox"; this writes roblox.yml (git-ignored).
+        run: selene generate-roblox-std
+
+      - name: Selene
+        id: selene
+        run: selene src tests
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Luau lint"
+            echo "- StyLua (\`--check src tests\`): ${{ steps.stylua.outcome }}"
+            echo "- Selene (\`src tests\`): ${{ steps.selene.outcome }}"
+            echo ""
+            echo "Fix formatting locally with \`stylua src tests\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # Type check with luau-lsp against Roblox type definitions + Rojo sourcemap.
+  # ---------------------------------------------------------------------------
+  typecheck:
+    name: Typecheck (luau-lsp)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rojo ${{ env.ROJO_VERSION }}
+        run: .github/scripts/install-release.sh rojo-rbx/rojo "$ROJO_VERSION" "rojo-*-linux-x86_64.zip" "rojo-*-linux.zip"
+
+      - name: Install luau-lsp ${{ env.LUAU_LSP_VERSION }}
+        run: .github/scripts/install-release.sh JohnnyMorganz/luau-lsp "$LUAU_LSP_VERSION" luau-lsp-linux-x86_64.zip luau-lsp-linux.zip
+
+      - name: Download Roblox type definitions
+        # Definitions are versioned together with the pinned luau-lsp tag.
+        run: |
+          curl -fsSL --retry 3 -o globalTypes.d.luau \
+            "https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/${LUAU_LSP_VERSION}/scripts/globalTypes.None.d.luau"
+
+      - name: Generate sourcemap
+        run: rojo sourcemap default.project.json -o sourcemap.json
+
+      - name: Analyze
+        id: analyze
+        run: |
+          set -o pipefail
+          luau-lsp analyze \
+            --sourcemap=sourcemap.json \
+            --definitions=globalTypes.d.luau \
+            --no-strict-dm-types \
+            src 2>&1 | tee analyze-output.txt
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Typecheck (luau-lsp): ${{ steps.analyze.outcome }}"
+            echo '```'
+            tail -n 40 analyze-output.txt 2>/dev/null || echo "(no output)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # ESLint + Prettier for the Node tooling (root package.json).
+  # ---------------------------------------------------------------------------
+  js-lint:
+    name: Lint JS/JSON/YAML (ESLint + Prettier)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+
+      - name: ESLint
+        id: eslint
+        run: npm run lint
+
+      - name: Prettier
+        id: prettier
+        run: npm run format:check
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### JS lint"
+            echo "- ESLint: ${{ steps.eslint.outcome }}"
+            echo "- Prettier: ${{ steps.prettier.outcome }}"
+            echo ""
+            echo "Fix locally with \`npm run lint:fix && npm run format\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # Rojo build (model + place) and the MCP server self test.
+  # ---------------------------------------------------------------------------
+  build:
+    name: Build (Rojo) + MCP self test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rojo ${{ env.ROJO_VERSION }}
+        run: .github/scripts/install-release.sh rojo-rbx/rojo "$ROJO_VERSION" "rojo-*-linux-x86_64.zip" "rojo-*-linux.zip"
+
+      - name: Install Luau ${{ env.LUAU_VERSION }}
+        run: .github/scripts/install-release.sh luau-lang/luau "$LUAU_VERSION" luau-ubuntu.zip
+
+      - name: Build model and place
+        id: rojo
+        run: |
+          mkdir -p build
+          rojo build default.project.json -o build/AtelierCatalog.rbxm
+          rojo build place.project.json -o build/AtelierCatalog.rbxl
+          ls -l build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AtelierCatalog-build
+          path: |
+            build/AtelierCatalog.rbxm
+            build/AtelierCatalog.rbxl
+          if-no-files-found: error
+          retention-days: 14
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: tools/roblox-dev-mcp/package-lock.json
+
+      - name: Install MCP server dependencies
+        run: npm ci
+        working-directory: tools/roblox-dev-mcp
+
+      - name: Compute cache week
+        id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        with:
+          path: tools/roblox-dev-mcp/.cache
+          key: creator-docs-${{ steps.week.outputs.week }}-${{ hashFiles('tools/roblox-dev-mcp/scripts/fetch-docs.js') }}
+          restore-keys: |
+            creator-docs-
+
+      - name: Fetch creator-docs
+        run: npm run fetch-docs
+        working-directory: tools/roblox-dev-mcp
+
+      - name: MCP self test
+        id: selftest
+        working-directory: tools/roblox-dev-mcp
+        env:
+          LUAU_BIN: luau
+          ROJO_BIN: rojo
+        run: |
+          set -o pipefail
+          node scripts/selftest.js 2>&1 | tee ../../selftest-output.txt
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Build"
+            echo "- Rojo build: ${{ steps.rojo.outcome }}"
+            echo "- MCP self test: ${{ steps.selftest.outcome }}"
+            echo ""
+            echo "Artifacts (model + place) are attached to this run as \`AtelierCatalog-build\`."
+            echo '```'
+            ls -lh build 2>/dev/null || true
+            echo '```'
+            echo "<details><summary>Self test output (tail)</summary>"
+            echo ""
+            echo '```'
+            tail -n 25 selftest-output.txt 2>/dev/null || echo "(no output)"
+            echo '```'
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"

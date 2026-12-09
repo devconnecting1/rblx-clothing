@@ -260,7 +260,9 @@ function TryOnService.init()
 			end
 			-- Drop tried items the new one fully replaces (e.g. a second hairstyle)
 			-- so the "trying on" list always matches what is visible.
-			for _, i in AvatarItemRules.supersededBy(state.tried :: any, item :: any, Config.MAX_STACKED_RIGID_ACCESSORIES) do
+			for _, i in
+				AvatarItemRules.supersededBy(state.tried :: any, item :: any, Config.MAX_STACKED_RIGID_ACCESSORIES)
+			do
 				table.remove(state.tried, i)
 			end
 			table.insert(state.tried, item)
@@ -339,7 +341,11 @@ function TryOnService.init()
 			end
 			local rigType = (Enum.HumanoidRigType :: any)[rigName]
 			local ok, model = pcall(function()
-				return Players:CreateHumanoidModelFromDescriptionAsync(desc, rigType, Enum.AssetTypeVerification.Default)
+				return Players:CreateHumanoidModelFromDescriptionAsync(
+					desc,
+					rigType,
+					Enum.AssetTypeVerification.Default
+				)
 			end)
 			if not ok or not model then
 				warn("[Catalog] CreateHumanoidModelFromDescriptionAsync failed:", model)

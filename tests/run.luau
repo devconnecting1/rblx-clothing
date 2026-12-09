@@ -83,7 +83,8 @@ end)
 test("ExperiencesById requires allow-list", function()
 	local a = ItemNormalizer.normalize(raw({ SaleLocationType = "ExperiencesById" }), OWNER) :: ItemNormalizer.Item
 	eq(a.status, "NotSoldHere")
-	local b = ItemNormalizer.normalize(raw({ Id = 555, SaleLocationType = "ShopAndExperiencesById" }), OWNER) :: ItemNormalizer.Item
+	local b =
+		ItemNormalizer.normalize(raw({ Id = 555, SaleLocationType = "ShopAndExperiencesById" }), OWNER) :: ItemNormalizer.Item
 	eq(b.status, "Purchasable")
 end)
 
@@ -110,7 +111,13 @@ end)
 
 test("Limited with resellers stays purchasable", function()
 	local item = ItemNormalizer.normalize(
-		raw({ ItemRestrictions = { "Limited" }, UnitsAvailableForConsumption = 0, HasResellers = true, LowestResalePrice = 300, Price = 0 }),
+		raw({
+			ItemRestrictions = { "Limited" },
+			UnitsAvailableForConsumption = 0,
+			HasResellers = true,
+			LowestResalePrice = 300,
+			Price = 0,
+		}),
 		OWNER
 	) :: ItemNormalizer.Item
 	eq(item.status, "Purchasable")
@@ -209,7 +216,13 @@ end)
 
 test("no duplicate when re-wearing same asset", function()
 	local rule = AvatarItemRules.ruleFor("Hat") :: any
-	local out = AvatarItemRules.wearAccessory({ { AssetId = 9, AccessoryType = "Hat", IsLayered = false } }, 9, rule, 6, {})
+	local out = AvatarItemRules.wearAccessory(
+		{ { AssetId = 9, AccessoryType = "Hat", IsLayered = false } },
+		9,
+		rule,
+		6,
+		{}
+	)
 	eq(#out, 1)
 end)
 
@@ -220,7 +233,17 @@ end)
 
 -- Categories --------------------------------------------------------------------------
 test("nine categories in the required order", function()
-	local expected = { "Featured", "Hair", "Clothing", "Accessories", "AnimationPacks", "BodyParts", "Faces", "Bundles", "Favorites" }
+	local expected = {
+		"Featured",
+		"Hair",
+		"Clothing",
+		"Accessories",
+		"AnimationPacks",
+		"BodyParts",
+		"Faces",
+		"Bundles",
+		"Favorites",
+	}
 	eq(#Categories.LIST, #expected)
 	for i, key in expected do
 		eq(Categories.LIST[i].key, key)

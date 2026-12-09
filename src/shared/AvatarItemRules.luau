@@ -86,11 +86,23 @@ function AvatarItemRules.ruleFor(assetType: string): Rule
 	end
 	local rigid = RIGID_RULES[assetType]
 	if rigid then
-		return { kind = "accessory", accessoryType = rigid.accessoryType, layered = false, order = nil, replace = rigid.replace }
+		return {
+			kind = "accessory",
+			accessoryType = rigid.accessoryType,
+			layered = false,
+			order = nil,
+			replace = rigid.replace,
+		}
 	end
 	local layered = LAYERED_RULES[assetType]
 	if layered then
-		return { kind = "accessory", accessoryType = layered.accessoryType, layered = true, order = layered.order, replace = true }
+		return {
+			kind = "accessory",
+			accessoryType = layered.accessoryType,
+			layered = true,
+			order = layered.order,
+			replace = true,
+		}
 	end
 	return { kind = "unsupported", reason = UNSUPPORTED[assetType] or ("Tipo não suportado: " .. assetType) }
 end
@@ -178,7 +190,13 @@ end
 function AvatarItemRules.wearAccessory(
 	current: { AccessoryEntry },
 	assetId: number,
-	rule: { kind: "accessory", accessoryType: string, layered: boolean, order: number?, replace: boolean },
+	rule: {
+		kind: "accessory",
+		accessoryType: string,
+		layered: boolean,
+		order: number?,
+		replace: boolean,
+	},
 	maxStacked: number,
 	triedIds: { [number]: boolean }
 ): { AccessoryEntry }

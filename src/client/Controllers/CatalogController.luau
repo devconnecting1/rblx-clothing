@@ -382,7 +382,8 @@ function CatalogController.start()
 	end)
 	refs.sortButton.Activated:Connect(function()
 		state.sortIndex = state.sortIndex % #state.sorts + 1
-		refs.sortButton.Text = "Ordenar: " .. (SORT_LABELS[state.sorts[state.sortIndex]] or state.sorts[state.sortIndex])
+		refs.sortButton.Text = "Ordenar: "
+			.. (SORT_LABELS[state.sorts[state.sortIndex]] or state.sorts[state.sortIndex])
 		task.spawn(search)
 	end)
 	refs.offSaleButton.Activated:Connect(function()
