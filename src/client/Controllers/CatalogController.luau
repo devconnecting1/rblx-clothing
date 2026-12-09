@@ -403,11 +403,21 @@ function CatalogController.start()
 		end
 	end)
 
+	-- Open: Main (with its own ✕ in the header) is shown and the floating
+	-- "✦ Catálogo" button hidden; closed: the reverse. Applied at startup too,
+	-- so the controls always match the state.
+	local function setOpen(open: boolean)
+		state.open = open
+		refs.main.Visible = open
+		refs.toggle.Visible = not open
+	end
 	refs.toggle.Activated:Connect(function()
-		state.open = not state.open
-		refs.main.Visible = state.open
-		refs.toggle.Text = if state.open then "✕ Fechar" else "✦ Catálogo"
+		setOpen(true)
 	end)
+	refs.closeButton.Activated:Connect(function()
+		setOpen(false)
+	end)
+	setOpen(state.open)
 
 	refs.resetButton.Activated:Connect(function()
 		local result = invoke("ResetAvatar")

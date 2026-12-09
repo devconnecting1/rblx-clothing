@@ -123,8 +123,11 @@ function wrap(text, p, size, maxW) {
 }
 
 // Lays out a text object's string inside `box` ({w,h}); returns lines + size.
-function textLayout(p, box, text) {
-  let size = p.TextSize;
+// `cons` is an optional UITextSizeConstraint ({MinTextSize, MaxTextSize}).
+function textLayout(p, box, text, cons) {
+  const minS = cons ? cons.MinTextSize : 1;
+  const maxS = cons ? cons.MaxTextSize : 100;
+  let size = Math.min(Math.max(p.TextSize, minS), maxS);
   const wrapped = p.TextWrapped || p.TextScaled;
   const lh = (s) => s * (p.LineHeight || 1);
   const fits = (s) => {
@@ -138,8 +141,8 @@ function textLayout(p, box, text) {
     };
   };
   if (p.TextScaled) {
-    let lo = 1,
-      hi = 100;
+    let lo = minS,
+      hi = maxS;
     while (lo < hi) {
       const mid = Math.ceil((lo + hi) / 2);
       if (fits(mid).ok) lo = mid;
@@ -178,7 +181,7 @@ function drawText(parent, node, padRect) {
   const isPlaceholder = node.c === "TextBox" && p.Text === "";
   const text = isPlaceholder ? p.PlaceholderText : p.Text;
   if (!text) return null;
-  const layout = textLayout(p, padRect, text);
+  const layout = textLayout(p, padRect, text, comp(node, "UITextSizeConstraint")?.p);
   const color = isPlaceholder ? p.PlaceholderColor3 : p.TextColor3;
   const y0 =
     p.TextYAlignment === "Top"

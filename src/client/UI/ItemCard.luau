@@ -25,7 +25,10 @@ export type CardHandle = {
 
 local ItemCard = {}
 
-ItemCard.CELL_SIZE = UDim2.fromOffset(164, 262)
+-- Layout (y): thumbnail 8-140, name 146-180, creator 180-196, ID 196-210,
+-- reason 212-238 (up to two lines, only when not purchasable), buttons 246-282.
+-- Layout (x) of the buttons: Try 8-72, Buy 76-164 (4 px gap).
+ItemCard.CELL_SIZE = UDim2.fromOffset(172, 290)
 
 local function thumbnail(item: Item): string
 	if item.itemType == "Bundle" then
@@ -58,7 +61,7 @@ local function buyLabel(item: Item): (string, boolean)
 	elseif status == "SoldOut" then
 		return "Esgotado", false
 	end
-	return "Indisponível aqui", false
+	return "Indisponível", false -- the reason is shown above the buttons
 end
 
 function ItemCard.new(item: Item, layoutOrder: number, callbacks: Callbacks): CardHandle
@@ -168,12 +171,15 @@ function ItemCard.new(item: Item, layoutOrder: number, callbacks: Callbacks): Ca
 		Parent = frame,
 	})
 
+	-- Labels are sized to fit: "Remover" is the longest Try label; Buy
+	-- labels are one short word or a price, or wrap onto two lines.
 	local tryButton = Create.button({
 		Name = "Try",
 		Text = "Provar",
+		TextSize = 13,
 		BackgroundColor3 = Theme.Colors.PanelAlt,
 		Position = UDim2.new(0, 8, 1, -44),
-		Size = UDim2.new(0.42, -8, 0, 36),
+		Size = UDim2.fromOffset(64, 36),
 		Parent = frame,
 	})
 	Create.stroke(Theme.Colors.Accent, 1, 0.2).Parent = tryButton
@@ -183,23 +189,26 @@ function ItemCard.new(item: Item, layoutOrder: number, callbacks: Callbacks): Ca
 		Name = "Buy",
 		Text = label,
 		TextSize = 13,
-		TextScaled = false,
+		TextWrapped = true,
 		BackgroundColor3 = if enabled then Theme.Colors.Accent else Theme.Colors.Disabled,
 		AutoButtonColor = enabled,
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -8, 1, -44),
-		Size = UDim2.new(0.58, -4, 0, 36),
+		Size = UDim2.new(1, -(8 + 64 + 4 + 8), 0, 36),
 		Parent = frame,
 	})
+	Create.padding(0, 4).Parent = buyButton
 
 	if not enabled and item.reason then
 		Create.label({
 			Name = "Reason",
 			Text = item.reason,
 			TextSize = 11,
+			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Top,
 			TextColor3 = Theme.Colors.Warning,
-			Position = UDim2.new(0, 10, 1, -60),
-			Size = UDim2.new(1, -20, 0, 14),
+			Position = UDim2.fromOffset(10, 212),
+			Size = UDim2.new(1, -20, 0, 26),
 			Parent = frame,
 		})
 	end

@@ -31,18 +31,24 @@ export type AvatarPreview = typeof(setmetatable(
 ))
 
 function AvatarPreview.new(parent: Instance): AvatarPreview
+	-- A UIGradient multiplies the background colour, so the background is
+	-- white and the gradient alone sets the stage colours: a lit violet
+	-- backdrop fading to the Atelier ink at the floor.
 	local frame = Create.new("Frame", {
 		Name = "AvatarPreview",
-		BackgroundColor3 = Theme.Colors.PanelAlt,
+		BackgroundColor3 = Color3.new(1, 1, 1),
 		Size = UDim2.fromScale(1, 1),
 		ClipsDescendants = true,
 		Parent = parent,
 	}, { Create.corner() })
 
-	-- soft gradient floor
 	Create.new("UIGradient", {
 		Rotation = 90,
-		Color = ColorSequence.new(Color3.fromRGB(40, 36, 70), Color3.fromRGB(18, 20, 30)),
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(86, 74, 148)),
+			ColorSequenceKeypoint.new(0.65, Color3.fromRGB(52, 50, 86)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(26, 28, 40)),
+		}),
 		Parent = frame,
 	})
 

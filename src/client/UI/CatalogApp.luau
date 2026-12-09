@@ -1,12 +1,14 @@
 --!strict
 -- Builds the catalog screen. View only: no networking here (see
 -- Controllers/CatalogController). Responsive: side-by-side on wide screens,
--- stacked (preview on top) on portrait / narrow screens, scaled with UIScale.
+-- stacked (preview on top) on portrait / narrow screens. The Main frame is
+-- sized in "design points" (screen size / scale) and scaled back to exactly
+-- the safe screen area by a UIScale, so text stays legible on phones and
+-- nothing overflows on large screens.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
-local Workspace = game:GetService("Workspace")
 
 local Categories = require(ReplicatedStorage.Shared.Categories)
 local AvatarPreview = require(script.Parent.AvatarPreview)
@@ -20,6 +22,7 @@ export type Refs = {
 	gui: ScreenGui,
 	main: Frame,
 	toggle: TextButton,
+	closeButton: TextButton,
 	preview: AvatarPreview.AvatarPreview,
 	searchBox: TextBox,
 	searchButton: TextButton,
@@ -38,8 +41,11 @@ export type Refs = {
 	triedList: ScrollingFrame,
 	triedTitle: TextLabel,
 	toastHolder: Frame,
-	filtersRow: Frame,
+	filtersRow: ScrollingFrame,
 }
+
+local TOAST_SECONDS = 2.4
+local MAX_TOASTS = 3
 
 local function toolbarButton(text: string, color: Color3?): TextButton
 	local b = Create.button({
@@ -78,9 +84,9 @@ function CatalogApp.build(): Refs
 		ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets,
 		Parent = player:WaitForChild("PlayerGui"),
 	})
-	local scale = Create.new("UIScale", { Parent = gui })
 
-	-- Open / close button (always visible) --------------------------------------
+	-- Reopen button: only shown while the catalog is closed (the open catalog
+	-- has its own close button in the header), so it never covers the UI.
 	local toggle = Create.button({
 		Name = "ToggleCatalog",
 		Text = "✦ Catálogo",
@@ -89,17 +95,23 @@ function CatalogApp.build(): Refs
 		Position = UDim2.new(1, -12, 0, 12),
 		Size = UDim2.fromOffset(140, 42),
 		ZIndex = 20,
+		Visible = false,
 		Parent = gui,
 	})
 
 	-- Main panel -----------------------------------------------------------------
+	-- Top-left anchored, so the UIScale's scaling origin is the same corner
+	-- the frame is positioned from.
 	local main = Create.new("Frame", {
 		Name = "Main",
 		BackgroundColor3 = Theme.Colors.Backdrop,
 		BackgroundTransparency = 0.15,
+		AnchorPoint = Vector2.new(0, 0),
+		Position = UDim2.fromScale(0, 0),
 		Size = UDim2.fromScale(1, 1),
 		Parent = gui,
 	}, { Create.padding(12) })
+	local scale = Create.new("UIScale", { Parent = main })
 
 	local previewPanel = Create.new("Frame", {
 		Name = "PreviewPanel",
@@ -114,7 +126,8 @@ function CatalogApp.build(): Refs
 	}, { Create.corner(), Create.padding(12) })
 
 	-- Preview panel contents ---------------------------------------------------
-	Create.label({
+	local previewTitle = Create.label({
+		Name = "Title",
 		Text = "Seu visual",
 		Font = Theme.Fonts.Heavy,
 		TextSize = 20,
@@ -132,20 +145,19 @@ function CatalogApp.build(): Refs
 	})
 	local preview = AvatarPreview.new(previewHolder)
 
+	local controlsGrid = Create.new("UIGridLayout", {
+		CellSize = UDim2.new(0.5, -4, 0, 38),
+		CellPadding = UDim2.fromOffset(8, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	})
 	local controls = Create.new("Frame", {
 		Name = "Controls",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 0, 1, -88),
+		Position = UDim2.new(0, 0, 1, -86),
 		Size = UDim2.new(1, 0, 0, 82),
 		Parent = previewPanel,
-	}, {
-		Create.new("UIGridLayout", {
-			CellSize = UDim2.new(0.5, -4, 0, 38),
-			CellPadding = UDim2.fromOffset(8, 6),
-			SortOrder = Enum.SortOrder.LayoutOrder,
-		}),
-	})
+	}, { controlsGrid })
 	local resetButton = toolbarButton("↺ Restaurar")
 	resetButton.LayoutOrder = 1
 	resetButton.Parent = controls
@@ -188,24 +200,38 @@ function CatalogApp.build(): Refs
 		Size = UDim2.new(1, 0, 0, 38),
 		Parent = catalogPanel,
 	})
-	Create.label({
+	-- [Atelier][ search box ......... ][Buscar][✕] — the box takes what is left.
+	local brand = Create.label({
+		Name = "Brand",
 		Text = "Atelier",
 		Font = Theme.Fonts.Heavy,
 		TextSize = 24,
 		TextColor3 = Theme.Colors.Text,
-		Size = UDim2.new(0, 110, 1, 0),
-		Parent = header,
-	})
-	local searchBox = textBox("Buscar roupas, cabelos, acessórios…", UDim.new(1, -380))
-	searchBox.Position = UDim2.fromOffset(112, 0)
-	searchBox.Parent = header
-	local searchButton = Create.button({
-		Text = "Buscar",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -150, 0, 0),
 		Size = UDim2.new(0, 104, 1, 0),
 		Parent = header,
 	})
+	local searchBox = textBox("Buscar roupas, cabelos, acessórios…", UDim.new(1, -(112 + 150)))
+	searchBox.Position = UDim2.fromOffset(112, 0)
+	searchBox.Parent = header
+	local searchButton = Create.button({
+		Name = "SearchButton",
+		Text = "Buscar",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -46, 0, 0),
+		Size = UDim2.new(0, 96, 1, 0),
+		Parent = header,
+	})
+	local closeButton = Create.button({
+		Name = "CloseCatalog",
+		Text = "✕",
+		TextSize = 18,
+		BackgroundColor3 = Theme.Colors.PanelAlt,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Size = UDim2.new(0, 38, 1, 0),
+		Parent = header,
+	})
+	Create.stroke(Theme.Colors.Stroke, 1, 0.3).Parent = closeButton
 
 	-- Category tabs ---------------------------------------------------------------
 	local tabs = Create.new("ScrollingFrame", {
@@ -237,11 +263,16 @@ function CatalogApp.build(): Refs
 	end
 
 	-- Filters -----------------------------------------------------------------------
-	local filtersRow = Create.new("Frame", {
+	-- Scrolls sideways when the filters do not fit (phones).
+	local filtersRow = Create.new("ScrollingFrame", {
 		Name = "Filters",
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(0, 92),
 		Size = UDim2.new(1, 0, 0, 38),
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.X,
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		ScrollBarThickness = 0,
 		Parent = catalogPanel,
 	}, { Create.list(Enum.FillDirection.Horizontal, 8) })
 	local minBox = textBox("Mín " .. Theme.ROBUX, UDim.new(0, 96))
@@ -313,57 +344,93 @@ function CatalogApp.build(): Refs
 	})
 
 	-- Toasts ----------------------------------------------------------------------------
+	-- Float over the avatar stage (above the "drag to rotate" hint), where
+	-- they never cover item or toolbar buttons; short-lived and capped.
 	local toastHolder = Create.new("Frame", {
 		Name = "Toasts",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 1, -16),
-		Size = UDim2.fromOffset(420, 200),
+		Position = UDim2.new(0.5, 0, 1, -30),
+		Size = UDim2.new(1, -16, 0, 130),
 		ZIndex = 50,
-		Parent = gui,
+		Parent = previewHolder,
 	}, { Create.list(Enum.FillDirection.Vertical, 6, Enum.VerticalAlignment.Bottom) })
 
 	-- Responsive layout --------------------------------------------------------------------
+	-- gui.AbsoluteSize is the screen area left after ScreenInsets (top bar,
+	-- notches), i.e. exactly the space Main has to fill.
 	local function relayout()
-		local camera = Workspace.CurrentCamera
-		if not camera then
-			return
+		local screen = gui.AbsoluteSize
+		if screen.X < 2 or screen.Y < 2 then
+			return -- not laid out yet; AbsoluteSize changes again once it is
 		end
-		local size = camera.ViewportSize
-		local s = math.clamp(math.min(size.X / 1180, size.Y / 700), 0.55, 1.3)
+		local s = if screen.Y > screen.X
+			then math.clamp(screen.X / 520, 0.7, 1.25)
+			else math.clamp(math.min(screen.X / 1180, screen.Y / 700), 0.7, 1.25)
 		scale.Scale = s
-		local w, h = size.X / s, size.Y / s
-		local portrait = w < 820 or h > w
+		-- design-point size of Main; the UIScale maps it back onto the screen
+		local w, h = screen.X / s, screen.Y / s
+		main.Size = UDim2.fromOffset(w, h)
+
+		local innerW, innerH = w - 24, h - 24
+		local portrait = innerW < 800 or h > w
+		local previewW: number, previewH: number, catalogW: number
 		if portrait then
-			previewPanel.Position = UDim2.fromOffset(0, 54)
-			previewPanel.Size = UDim2.new(1, 0, 0.42, -54)
-			catalogPanel.Position = UDim2.new(0, 0, 0.42, 8)
-			catalogPanel.Size = UDim2.new(1, 0, 0.58, -8)
+			previewH = math.floor(math.clamp(innerH * 0.44, 300, 560))
+			previewPanel.Position = UDim2.fromOffset(0, 0)
+			previewPanel.Size = UDim2.new(1, 0, 0, previewH)
+			catalogPanel.Position = UDim2.fromOffset(0, previewH + 8)
+			catalogPanel.Size = UDim2.new(1, 0, 1, -(previewH + 8))
+			previewW, catalogW = innerW, innerW
 		else
 			previewPanel.Position = UDim2.fromOffset(0, 0)
 			previewPanel.Size = UDim2.new(0.36, -6, 1, 0)
 			catalogPanel.Position = UDim2.new(0.36, 6, 0, 0)
 			catalogPanel.Size = UDim2.new(0.64, -6, 1, 0)
+			previewW, previewH, catalogW = innerW * 0.36 - 6, innerH, innerW * 0.64 - 6
 		end
+
+		-- Preview controls: one row of four when there is room, else 2×2.
+		local oneRow = previewW - 24 >= 440
+		local controlsH = if oneRow then 38 else 82
+		controlsGrid.CellSize = if oneRow then UDim2.new(0.25, -6, 0, 38) else UDim2.new(0.5, -4, 0, 38)
+		controls.Size = UDim2.new(1, 0, 0, controlsH)
+		local toolbarTextSize = if oneRow and previewW - 24 < 500 then 13 else 14
+		for _, b in { resetButton, rigButton, saveOutfitButton, buyLookButton } do
+			b.TextSize = toolbarTextSize
+		end
+		-- Short panels (phones) give the title's row to the avatar instead.
+		local showTitle = previewH - 24 >= 420
+		previewTitle.Visible = showTitle
+		local top = if showTitle then 40 else 0
+		previewHolder.Position = UDim2.fromOffset(0, top)
+		previewHolder.Size = UDim2.new(1, 0, 1, -top - (86 + controlsH + 6))
+
+		-- Header: drop the brand label when the search box would get cramped.
+		local showBrand = catalogW - 24 >= 480
+		brand.Visible = showBrand
+		local boxX = if showBrand then 112 else 0
+		searchBox.Position = UDim2.fromOffset(boxX, 0)
+		searchBox.Size = UDim2.new(1, -(boxX + 150), 0, 38)
 	end
-	local cameraConn: RBXScriptConnection? = nil
-	local function bindCamera()
-		if cameraConn then
-			cameraConn:Disconnect()
-		end
-		local camera = Workspace.CurrentCamera
-		if camera then
-			cameraConn = camera:GetPropertyChangedSignal("ViewportSize"):Connect(relayout)
-		end
-		relayout()
+	-- The filters row is hidden on the Favorites tab: pull the list up.
+	local function placeGrid()
+		local top = if filtersRow.Visible then 136 else 92
+		statusLabel.Position = UDim2.fromOffset(0, top)
+		grid.Position = UDim2.fromOffset(0, top + 24)
+		grid.Size = UDim2.new(1, 0, 1, -(top + 24))
 	end
-	Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(bindCamera)
-	bindCamera()
+	filtersRow:GetPropertyChangedSignal("Visible"):Connect(placeGrid)
+	placeGrid()
+
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
+	relayout()
 
 	return {
 		gui = gui,
 		main = main,
 		toggle = toggle,
+		closeButton = closeButton,
 		preview = preview,
 		searchBox = searchBox,
 		searchButton = searchButton,
@@ -386,22 +453,43 @@ function CatalogApp.build(): Refs
 	}
 end
 
+local toastCounter = 0
+
 function CatalogApp.toast(refs: Refs, text: string, color: Color3?)
+	-- Keep at most MAX_TOASTS on screen: the oldest go first.
+	local existing: { Instance } = {}
+	for _, child in refs.toastHolder:GetChildren() do
+		if child:IsA("TextLabel") then
+			table.insert(existing, child)
+		end
+	end
+	table.sort(existing, function(a: Instance, b: Instance)
+		return (a :: TextLabel).LayoutOrder < (b :: TextLabel).LayoutOrder
+	end)
+	for i = 1, #existing - MAX_TOASTS + 1 do
+		existing[i]:Destroy()
+	end
+	toastCounter += 1
 	local t = Create.label({
+		Name = "Toast",
 		Text = text,
-		TextSize = 15,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		BackgroundTransparency = 0.05,
 		BackgroundColor3 = Theme.Colors.PanelAlt,
-		Size = UDim2.new(1, 0, 0, 40),
+		Size = UDim2.new(1, 0, 0, 36),
+		TextSize = 14,
+		LayoutOrder = toastCounter,
 		ZIndex = 51,
 		Parent = refs.toastHolder,
 	})
 	Create.corner(Theme.RadiusSmall).Parent = t
 	Create.stroke(color or Theme.Colors.Accent, 1.5).Parent = t
-	task.delay(3.2, function()
-		local tween = TweenService:Create(t, TweenInfo.new(0.3), { TextTransparency = 1, BackgroundTransparency = 1 })
+	task.delay(TOAST_SECONDS, function()
+		if not t.Parent then
+			return
+		end
+		local tween = TweenService:Create(t, TweenInfo.new(0.25), { TextTransparency = 1, BackgroundTransparency = 1 })
 		tween:Play()
 		tween.Completed:Wait()
 		t:Destroy()

@@ -765,6 +765,9 @@ local function setParent(inst, newParent)
 	if s.propSignals.Parent then
 		s.propSignals.Parent:Fire()
 	end
+	if s.className == "ScreenGui" then
+		R.layoutScreenGui(inst)
+	end
 	for _, d in moved do
 		local ds = S(d)
 		if ds.signals.AncestryChanged then
@@ -1047,7 +1050,7 @@ InstanceMT.__index = function(self, k)
 		if v == NIL_INSTANCE or v == NIL_ANY then
 			return nil
 		end
-		if ro and string.sub(k, 1, 8) == "Absolute" then
+		if ro and string.sub(k, 1, 8) == "Absolute" and not s.absoluteKnown then
 			-- Layout happens in the browser renderer, not here: be explicit
 			-- about it instead of silently returning a fake size.
 			R.absoluteReads[k] = (R.absoluteReads[k] or 0) + 1
@@ -1344,8 +1347,43 @@ function R.reset()
 	return game
 end
 
-function R.setViewport(w: number, h: number)
+-- ScreenGui.AbsoluteSize/AbsolutePosition: in Roblox these are the screen
+-- area left after the ScreenGui's ScreenInsets. The mock knows the viewport
+-- and the approximate insets, so it can answer them honestly (every other
+-- Absolute* property is laid out in the browser and reads as 0 here).
+local TOPBAR = 58
+local function layoutScreenGui(gui)
+	local vp = R.viewport
+	local s = S(gui)
+	if not vp or s.className ~= "ScreenGui" then
+		return
+	end
+	local p = s.parent
+	if not (p and S(p).className == "PlayerGui") then
+		return
+	end
+	local i = vp.insets or { top = 0, bottom = 0, left = 0, right = 0 }
+	local mode = s.data.ScreenInsets
+	local top, bottom, left, right = i.top, i.bottom, i.left, i.right
+	if mode == E.ScreenInsets.None then
+		top, bottom, left, right = 0, 0, 0, 0
+	elseif mode == E.ScreenInsets.DeviceSafeInsets then
+		top = math.max(0, top - TOPBAR)
+	end
+	s.absoluteKnown = true
+	rawSet(gui, "AbsolutePosition", D.Vector2.new(left, top))
+	rawSet(gui, "AbsoluteSize", D.Vector2.new(vp.w - left - right, vp.h - top - bottom))
+end
+R.layoutScreenGui = layoutScreenGui
+
+function R.setViewport(w: number, h: number, insets)
+	R.viewport = { w = w, h = h, insets = insets }
 	rawSet(R.camera, "ViewportSize", D.Vector2.new(w, h))
+	for _, d in descendants(R.game, {}) do
+		if S(d).className == "ScreenGui" then
+			layoutScreenGui(d)
+		end
+	end
 end
 
 ---------------------------------------------------------------------------

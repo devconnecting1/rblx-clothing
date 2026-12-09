@@ -64,7 +64,7 @@ local output = { viewports = Ser.arr({}), scenes = Ser.arr({}), errors = Ser.arr
 for _, vp in gen.viewports do
 	R.reset()
 	buildTree()
-	R.setViewport(vp.w, vp.h)
+	R.setViewport(vp.w, vp.h, vp.insets)
 	local world = Server.install(R, F)
 	table.insert(output.viewports, vp)
 
@@ -122,8 +122,9 @@ for _, vp in gen.viewports do
 		R.advance(1)
 		capture("favorites", "Aba Favoritos")
 
-		-- 4) Catalog closed with the toggle button.
-		R.click(must(gui:FindFirstChild("ToggleCatalog"), "the toggle button"))
+		-- 4) Catalog closed with the header's close button (the floating
+		--    "Catálogo" button then appears to reopen it).
+		R.click(must(gui:FindFirstChild("CloseCatalog", true), "the close button"))
 		R.advance(0.5)
 		capture("closed", "Catálogo fechado")
 	end)
