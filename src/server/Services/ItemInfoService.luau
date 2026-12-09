@@ -67,7 +67,7 @@ function ItemInfoService.normalize(raw: any): Item?
 end
 
 -- Returns the normalized item or nil (+ reason). Yields.
-function ItemInfoService.get(itemType: "Asset" | "Bundle", id: number): (Item?, string?)
+function ItemInfoService.get(itemType: string, id: number): (Item?, string?)
 	local key = ItemNormalizer.key(itemType, id)
 	local cached = cache[key]
 	if cached and cached.expires > os.clock() then

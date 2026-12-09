@@ -6,7 +6,7 @@ local Theme = require(script.Parent.Theme)
 local Create = {}
 
 -- Create.new("Frame", { Size = ..., [Create.Children] = {...} })
-function Create.new(className: string, props: { [any]: any }?, children: { Instance }?): any
+function Create.new(className: string, props: { [any]: any }?, children: { any }?): any
 	local inst = Instance.new(className)
 	local parent = nil
 	if props then

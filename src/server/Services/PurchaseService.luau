@@ -66,7 +66,7 @@ local function confirmForSale(item: Item): boolean
 end
 
 -- Returns the item if it may be prompted for this player, otherwise nil + reason.
-local function eligible(player: Player, itemType: "Asset" | "Bundle", id: number): (Item?, string?, string?)
+local function eligible(player: Player, itemType: string, id: number): (Item?, string?, string?)
 	local item, reason = ItemInfoService.get(itemType, id)
 	if not item then
 		return nil, reason or "not_found", nil

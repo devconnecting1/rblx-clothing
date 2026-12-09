@@ -191,7 +191,7 @@ function ItemNormalizer.normalize(raw: any, owner: OwnerContext): Item?
 		priceStatus = str(raw.PriceStatus),
 		saleLocationType = str(raw.SaleLocationType),
 		restriction = pickRestriction(raw.ItemRestrictions),
-		status = status,
+		status = status :: SaleStatus,
 		purchasable = status == "Purchasable" or status == "Free",
 		reason = reason,
 		bundledAssets = bundled,

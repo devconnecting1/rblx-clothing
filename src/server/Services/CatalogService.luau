@@ -174,7 +174,7 @@ end
 
 -- Returns page `index` (1-based) of a cached query, fetching as needed.
 local function getPage(key: string, q: Query, index: number): ({ Item }?, boolean, string?)
-	local entry = cache[key]
+	local entry: CacheEntry? = cache[key]
 	if entry and entry.expires <= os.clock() and not entry.busy then
 		cache[key] = nil
 		cacheCount -= 1
