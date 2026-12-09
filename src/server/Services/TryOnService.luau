@@ -78,8 +78,9 @@ local function fromEntries(entries: { AvatarItemRules.AccessoryEntry }): { any }
 			AccessoryType = (Enum.AccessoryType :: any)[e.AccessoryType],
 			IsLayered = e.IsLayered,
 		}
+		-- The engine warns when Order is missing, even for rigid accessories.
+		acc.Order = e.Order or (if e.IsLayered then 1 else 0)
 		if e.IsLayered then
-			acc.Order = e.Order or 1
 			acc.Puffiness = e.Puffiness
 		end
 		table.insert(list, acc)

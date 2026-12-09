@@ -25,7 +25,7 @@ env:
   ROJO_VERSION: "v7.7.1"
   SELENE_VERSION: "0.33.0"
   STYLUA_VERSION: "v2.6.0"
-  NODE_VERSION: "20"
+  NODE_VERSION: "22"
   GH_TOKEN: ${{ github.token }} # used by .github/scripts/install-release.sh
 
 jobs:
@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install Luau ${{ env.LUAU_VERSION }}
         run: .github/scripts/install-release.sh luau-lang/luau "$LUAU_VERSION" luau-ubuntu.zip
@@ -66,7 +66,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: StyLua (format check)
         id: stylua
@@ -106,7 +106,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install Rojo ${{ env.ROJO_VERSION }}
         run: .github/scripts/install-release.sh rojo-rbx/rojo "$ROJO_VERSION" "rojo-*-linux-x86_64.zip" "rojo-*-linux.zip"
@@ -151,9 +151,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -191,7 +191,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Install Rojo ${{ env.ROJO_VERSION }}
         run: .github/scripts/install-release.sh rojo-rbx/rojo "$ROJO_VERSION" "rojo-*-linux-x86_64.zip" "rojo-*-linux.zip"
@@ -207,7 +207,7 @@ jobs:
           rojo build place.project.json -o build/AtelierCatalog.rbxl
           ls -l build
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: AtelierCatalog-build
           path: |
@@ -216,7 +216,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -230,7 +230,7 @@ jobs:
         id: week
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         with:
           path: tools/roblox-dev-mcp/.cache
           key: creator-docs-${{ steps.week.outputs.week }}-${{ hashFiles('tools/roblox-dev-mcp/scripts/fetch-docs.js') }}

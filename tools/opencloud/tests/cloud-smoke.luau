@@ -478,8 +478,9 @@ check("HumanoidDescription: apply rules for every property-type asset and round-
 			AccessoryType = Enum.AccessoryType[entry.AccessoryType],
 			IsLayered = entry.IsLayered,
 		}
+		-- The engine warns when Order is missing, even for rigid accessories.
+		accessory.Order = entry.Order or (if entry.IsLayered then 1 else 0)
 		if entry.IsLayered then
-			accessory.Order = entry.Order or 1
 			accessory.Puffiness = entry.Puffiness
 		end
 		table.insert(accessories, accessory)
