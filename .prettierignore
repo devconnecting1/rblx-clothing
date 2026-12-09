@@ -1,0 +1,27 @@
+# Generated / vendored / binary
+dist/
+build/
+node_modules/
+**/node_modules/
+**/.cache/
+package-lock.json
+**/package-lock.json
+sourcemap.json
+globalTypes.d.luau
+
+# Markdown (pt-BR docs) is hand-written; not enforced
+*.md
+
+# Luau is formatted by StyLua, not Prettier
+*.luau
+*.lua
+*.rbxl
+*.rbxm
+
+# Machine-local agent state
+.skipper/
+.claude/
+
+roblox.yml
+tools/ui-preview/out
+tools/ui-preview/.gen

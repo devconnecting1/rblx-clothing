@@ -1,0 +1,19 @@
+{
+  "name": "rblx-clothing-ui-preview",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Renders screenshots of the real Roblox UI code (src/client) without Roblox: Luau mock runtime + HTML renderer + Playwright.",
+  "type": "module",
+  "scripts": {
+    "preview": "node scripts/preview.mjs",
+    "preview:mock": "node scripts/preview.mjs --mock-only"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@fontsource/inter": "5.3.1",
+    "playwright": "1.63.0",
+    "three": "0.187.0"
+  }
+}
