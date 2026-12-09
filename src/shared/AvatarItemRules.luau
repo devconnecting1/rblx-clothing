@@ -130,8 +130,11 @@ local function slotsOf(item: TriedLike): ({ [string]: boolean }, boolean)
 	local stackable = false
 	local parts: { string } = {}
 	if item.itemType == "Bundle" then
-		for _, p in item.bundledAssets or {} do
-			table.insert(parts, p.assetType)
+		local bundled = item.bundledAssets
+		if bundled then
+			for _, p in bundled do
+				table.insert(parts, p.assetType)
+			end
 		end
 	elseif item.assetType then
 		table.insert(parts, item.assetType)

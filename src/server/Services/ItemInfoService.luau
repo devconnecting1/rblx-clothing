@@ -47,7 +47,7 @@ end
 function ItemInfoService.ownerContext(): ItemNormalizer.OwnerContext
 	return {
 		creatorId = game.CreatorId,
-		creatorType = game.CreatorType.Name, -- "User" | "Group"
+		creatorType = if game.CreatorType == Enum.CreatorType.Group then "Group" else "User",
 		enabledAssetIds = Config.ENABLED_BY_ID_ASSET_IDS,
 		enabledBundleIds = Config.ENABLED_BY_ID_BUNDLE_IDS,
 	}

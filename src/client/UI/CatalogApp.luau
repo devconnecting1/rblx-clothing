@@ -172,7 +172,7 @@ function CatalogApp.build(): Refs
 		Name = "Tried",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 0, 1, 0),
+		Position = UDim2.fromScale(0, 1),
 		Size = UDim2.new(1, 0, 0, 58),
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.X,
@@ -318,7 +318,7 @@ function CatalogApp.build(): Refs
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -16),
-		Size = UDim2.new(0, 420, 0, 200),
+		Size = UDim2.fromOffset(420, 200),
 		ZIndex = 50,
 		Parent = gui,
 	}, { Create.list(Enum.FillDirection.Vertical, 6, Enum.VerticalAlignment.Bottom) })
