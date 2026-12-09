@@ -1,0 +1,64 @@
+# Runs the cloud tests on Roblox's servers: builds the place, uploads it as a SAVED (not live) version
+# and executes tools/opencloud/tests/cloud-smoke.luau and tests/run.luau against it with the
+# Open Cloud Luau Execution API. Nothing here ever goes live.
+# Setup (secrets, variables, API key): docs/CLOUD.md.
+#
+# Each run creates one new Saved version in the place's version history. The weekly schedule also keeps
+# the API key "in use" (Roblox expires keys that are unused for 60 days).
+name: Cloud tests
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Mondays 05:17 UTC (02:17 in Brasilia).
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: roblox-open-cloud
+  cancel-in-progress: false
+
+env:
+  ROJO_VERSION: "7.7.1"
+  PLACE_FILE: build/AtelierCatalog.rbxl
+
+jobs:
+  cloud-tests:
+    name: Save + run Luau tests on Roblox
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Self-test the Open Cloud scripts (offline)
+        run: node tools/opencloud/selftest.mjs
+
+      - name: Install Rojo ${{ env.ROJO_VERSION }}
+        run: bash tools/opencloud/install-rojo.sh
+
+      - name: Build place.project.json
+        run: |
+          mkdir -p build
+          rojo build place.project.json -o "$PLACE_FILE"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: place
+          path: ${{ env.PLACE_FILE }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload as Saved and run the cloud tests
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          ROBLOX_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID }}
+          ROBLOX_PLACE_ID: ${{ vars.ROBLOX_PLACE_ID }}
+          VERSION_TYPE: Saved
+          RUN_TESTS: "true"
+        run: bash tools/opencloud/ci-run.sh

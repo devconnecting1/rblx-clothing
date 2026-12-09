@@ -169,6 +169,9 @@ jobs:
         id: prettier
         run: npm run format:check
 
+      - name: Open Cloud tooling self test (stubbed fetch, no secrets)
+        run: node tools/opencloud/selftest.mjs
+
       - name: Summary
         if: always()
         run: |

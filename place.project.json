@@ -3,6 +3,9 @@
   "tree": {
     "$className": "DataModel",
     "Workspace": {
+      "$properties": {
+        "AllowThirdPartySales": true
+      },
       "Baseplate": {
         "$className": "Part",
         "$properties": {

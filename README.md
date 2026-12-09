@@ -40,3 +40,7 @@ npm --prefix tools/roblox-dev-mcp run selftest        # MCP: lookup, scan, teste
 ```
 
 Arquitetura e decisões: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Publicação e testes na nuvem (sem PC)
+
+Veja [docs/CLOUD.md](docs/CLOUD.md): publicação pelo GitHub Actions via Roblox Open Cloud e testes no motor real via Luau Execution.

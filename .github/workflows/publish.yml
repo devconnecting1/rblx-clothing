@@ -1,0 +1,144 @@
+# Builds the place with Rojo and uploads it to Roblox through Open Cloud.
+# Setup (secrets, variables, API key): docs/CLOUD.md.
+#
+#   Saved      -> uploads a new place version that is NOT live (safe; use it to test).
+#   Published  -> makes the new version live for players. Uses the "roblox-production"
+#                 GitHub Environment, so you can require your approval first.
+#
+# With "run_cloud_tests" on, the place is first uploaded as Saved and tested on Roblox's servers
+# (tools/opencloud/tests/cloud-smoke.luau + tests/run.luau). It is published only if they pass.
+name: Publish to Roblox
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_type:
+        description: "Saved = not live (safe). Published = live for players."
+        type: choice
+        options: [Saved, Published]
+        default: Saved
+      run_cloud_tests:
+        description: "Run the cloud tests on Roblox servers (and publish only if they pass)"
+        type: boolean
+        default: true
+      publish_api:
+        description: "Upload endpoint (leave on versions unless it stops working)"
+        type: choice
+        options: [versions, assets]
+        default: versions
+  # Pushing a tag such as v1.0.0 publishes LIVE (still waits for approval if the
+  # roblox-production environment has required reviewers). Remove this block to disable.
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+# One Open Cloud job at a time (the APIs have per-minute limits).
+concurrency:
+  group: roblox-open-cloud
+  cancel-in-progress: false
+
+env:
+  ROJO_VERSION: "7.7.1"
+  PLACE_PROJECT: place.project.json
+  PLACE_FILE: build/AtelierCatalog.rbxl
+
+jobs:
+  build:
+    name: Build place
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Self-test the Open Cloud scripts (offline)
+        run: node tools/opencloud/selftest.mjs
+
+      - name: Install Rojo ${{ env.ROJO_VERSION }}
+        run: bash tools/opencloud/install-rojo.sh
+
+      - name: Build ${{ env.PLACE_PROJECT }}
+        run: |
+          mkdir -p build
+          rojo build "$PLACE_PROJECT" -o "$PLACE_FILE"
+          size="$(stat -c %s "$PLACE_FILE")"
+          sha="$(sha256sum "$PLACE_FILE" | cut -d' ' -f1)"
+          {
+            echo "### Build"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Project | \`$PLACE_PROJECT\` |"
+            echo "| Rojo | $ROJO_VERSION |"
+            echo "| File | \`$PLACE_FILE\` ($size bytes) |"
+            echo "| SHA-256 | \`$sha\` |"
+            echo "| Commit | \`${GITHUB_SHA::7}\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: place
+          path: ${{ env.PLACE_FILE }}
+          if-no-files-found: error
+          retention-days: 30
+
+  # Not live. No approval needed.
+  publish-saved:
+    name: Upload as Saved (not live)
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.version_type == 'Saved'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/download-artifact@v4
+        with:
+          name: place
+          path: build
+      - name: Upload to Roblox
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          ROBLOX_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID }}
+          ROBLOX_PLACE_ID: ${{ vars.ROBLOX_PLACE_ID }}
+          VERSION_TYPE: Saved
+          RUN_TESTS: ${{ inputs.run_cloud_tests }}
+          PUBLISH_API: ${{ inputs.publish_api }}
+        run: bash tools/opencloud/ci-run.sh
+
+  # Live. Uses the "roblox-production" environment: add required reviewers in
+  # Settings > Environments to get an approval step before anything goes live.
+  publish-live:
+    name: Publish (live)
+    needs: build
+    if: github.event_name == 'push' || inputs.version_type == 'Published'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: roblox-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/download-artifact@v4
+        with:
+          name: place
+          path: build
+      - name: Test on Roblox, then publish
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          ROBLOX_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID }}
+          ROBLOX_PLACE_ID: ${{ vars.ROBLOX_PLACE_ID }}
+          VERSION_TYPE: Published
+          # Tag pushes have no inputs: always test them.
+          RUN_TESTS: ${{ github.event_name == 'push' || inputs.run_cloud_tests }}
+          PUBLISH_API: ${{ inputs.publish_api || 'versions' }}
+        run: bash tools/opencloud/ci-run.sh
